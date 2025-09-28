@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>StockStarter</title>
+  <meta name="description" content="Modern dashboard for new traders: movers, news, education, downloads, earnings, economic events, and meme stocks." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode:'class', theme:{ extend:{ fontFamily:{ sans:['Inter','ui-sans-serif','system-ui','-apple-system','Segoe UI','Roboto','Helvetica Neue','Arial'] }, colors:{ brand:{500:'#3b82f6',600:'#2563eb'} }, boxShadow:{ soft:'0 1px 2px rgba(0,0,0,0.05), 0 8px 28px rgba(0,0,0,0.06)'} } } }
+  </script>
+
+  <style>
+    body {
+      background:
+        radial-gradient(1200px 600px at 80% -10%, rgba(59,130,246,0.18), transparent 60%),
+        radial-gradient(900px 500px at -10% 10%, rgba(16,185,129,0.14), transparent 55%),
+        radial-gradient(700px 400px at 50% 120%, rgba(147,51,234,0.12), transparent 60%),
+        #f7fafc;
+    }
+    .dark body, .dark {
+      background:
+        radial-gradient(1200px 600px at 80% -10%, rgba(59,130,246,0.14), transparent 60%),
+        radial-gradient(900px 500px at -10% 10%, rgba(16,185,129,0.12), transparent 55%),
+        radial-gradient(700px 400px at 50% 120%, rgba(147,51,234,0.1), transparent 60%),
+        #0b0f19;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-gray-800 dark:text-gray-100 font-sans">
+  <div id="root"></div>
+
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script>
+    (function () {
+      const ls = localStorage.getItem('stockstarter-theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if ((ls === 'dark') || (!ls && prefersDark)) document.documentElement.classList.add('dark');
+    })();
+  </script>
+
+  <script type="text/babel">
+    const Card = ({children}) => (
+      <div className="p-[1px] rounded-3xl bg-gradient-to-r from-brand-500/30 via-fuchsia-500/30 to-emerald-500/30">
+        <div className="rounded-3xl bg-white/80 dark:bg-gray-900/60 backdrop-blur shadow-soft ring-1 ring-black/5 dark:ring-white/10">
+          <div className="p-5">{children}</div>
+        </div>
+      </div>
+    );
+    const Section = ({title, children, right}) => (
+      <Card>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg md:text-xl font-semibold tracking-tight">{title}</h2>
+          <div className="flex items-center gap-2">{right}</div>
+        </div>
+        {children}
+      </Card>
+    );
+    const Pill = ({children, active, onClick}) => (
+      <button onClick={onClick}
+        className={
+          "px-3 py-1 text-sm rounded-full transition " +
+          (active
+            ? "bg-gradient-to-r from-brand-600 to-emerald-500 text-white shadow-soft"
+            : "bg-white/70 dark:bg-white/10 text-gray-700 dark:text-gray-200 ring-1 ring-gray-200/70 dark:ring-white/10 hover:bg-white/90")
+        }>{children}</button>
+    );
+
+    async function fetchJSON(url){
+      try { const r = await fetch(url, { headers: { 'accept': 'application/json' } }); if(!r.ok) throw new Error(r.status); return await r.json(); }
+      catch(e){ console.error("fetch failed", url, e); return null; }
+    }
+
+    function App(){
+      const [tab, setTab] = React.useState("bull");
+      const [memes, setMemes] = React.useState({ loading:true, items:[], note:null });
+      const [earnings, setEarnings] = React.useState({ loading:true, items:[] });
+      const [econ, setEcon] = React.useState({ loading:true, items:[] });
+
+      React.useEffect(()=>{
+        (async ()=>{
+          const m = await fetchJSON('/.netlify/functions/memes'); setMemes({ loading:false, items:(m&&m.items)||[], note:(m&&m.note)||null });
+          const e = await fetchJSON('/.netlify/functions/earnings'); setEarnings({ loading:false, items:(e&&e.items)||[] });
+          const ec = await fetchJSON('/.netlify/functions/econ'); setEcon({ loading:false, items:(ec&&ec.items)||[] });
+        })();
+      }, []);
+
+      const MOVERS = [
+        { symbol: "IONQ", price: 55.6, changePct: 18.2, volume: 67000000, direction: "bull" },
+        { symbol: "KMTS", price: 21.8, changePct: 18.6, volume: 800000, direction: "bull" },
+        { symbol: "UPXI", price: 6.76, changePct: 18.9, volume: 10300000, direction: "bull" },
+        { symbol: "WOLF", price: 2.14, changePct: -12.1, volume: 14000000, direction: "bear" },
+        { symbol: "SOFI", price: 26.5, changePct: -3.1, volume: 38200000, direction: "bear" },
+      ];
+      const NEWS = [
+        { title: "Chip names rally after upbeat guidance", source: "Benzinga", url: "#", publishedAt: new Date().toISOString() },
+        { title: "Short squeeze watch: small caps heat up", source: "MarketWatch", url: "#", publishedAt: new Date().toISOString(), isRumor: true },
+        { title: "FOMC preview: what it means for risk", source: "Yahoo Finance", url: "#", publishedAt: new Date().toISOString() },
+      ];
+      const EDU = [
+        { title: "Reading % Gainers (without getting trapped)", blurb: "Sanity-check liquidity, spreads, float and catalysts in 60s." },
+        { title: "VWAP Basics", blurb: "Why VWAP matters for intraday bias and entries/exits." },
+        { title: "Gap Risk 101", blurb: "Premarket vs. open: gaps, halts, and risk framing." },
+      ];
+      const DL = [
+        { sku: "ts-avwap-pro", name: "Anchored VWAP Pro (ThinkScript)", priceUSD: 39, status: "coming-soon" },
+        { sku: "ts-turtle-lite", name: "Turtle Breakout Lite (ThinkScript)", priceUSD: 29, status: "coming-soon" },
+        { sku: "ts-vwap-multi", name: "Multi-Day VWAP + Bands", priceUSD: 34, status: "coming-soon" },
+      ];
+
+      const filtered = React.useMemo(
+        () => MOVERS.filter(m => m.direction === tab).sort((a,b)=>Math.abs(b.changePct)-Math.abs(a.changePct)),
+        [tab]
+      );
+
+      const toggleTheme = () => {
+        const el = document.documentElement;
+        const dark = el.classList.toggle('dark');
+        localStorage.setItem('stockstarter-theme', dark ? 'dark' : 'light');
+      };
+
+      return (
+        <div className="min-h-screen">
+          <header className="sticky top-0 z-30 backdrop-blur bg-white/70 dark:bg-gray-900/40 border-b border-black/5 dark:border-white/10">
+            <div className="mx-auto max-w-7xl px-4 py-3 flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <div className="h-6 w-6 rounded-md bg-gradient-to-br from-brand-600 via-fuchsia-500 to-emerald-500"></div>
+                <div className="font-extrabold text-lg tracking-tight">StockStarter</div>
+              </div>
+              <nav className="ml-auto hidden md:flex gap-1">
+                {["#movers","#news","#memes","#earnings","#econ","#edu","#downloads"].map(href => (
+                  <a key={href} href={href}
+                     className="px-3 py-1 rounded-full text-sm text-gray-700 dark:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 transition">
+                    {href.replace('#','').replace('econ','calendar')}
+                  </a>
+                ))}
+              </nav>
+              <button aria-label="Toggle dark mode" onClick={toggleTheme}
+                className="ml-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-full ring-1 ring-black/10 dark:ring-white/10 bg-white/70 dark:bg-white/10 hover:bg-white/90 dark:hover:bg-white/20 transition">
+                <svg className="h-4 w-4 hidden dark:inline" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="4" strokeWidth="1.5"/><path strokeWidth="1.5" strokeLinecap="round" d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+                <svg className="h-4 w-4 inline dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3c.24 0 .48 0 .72.03A7 7 0 0 0 21 12a7 7 0 0 0 0 .79z"/></svg>
+                <span className="text-xs">Theme</span>
+              </button>
+            </div>
+          </header>
+
+          <div className="mx-auto max-w-7xl px-4 mt-6 mb-2">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="p-[1px] rounded-3xl bg-gradient-to-r from-brand-500/30 via-fuchsia-500/30 to-emerald-500/30"><div className="rounded-3xl bg-white/80 dark:bg-gray-900/60 backdrop-blur shadow-soft ring-1 ring-black/5 dark:ring-white/10"><div className="p-5 flex items-center justify-between"><div><div className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Market Snapshot</div><div className="text-base font-semibold">Top Movers & Briefs</div></div><div className="text-xs text-gray-500 dark:text-gray-400">{new Date().toLocaleString()}</div></div></div></div>
+              <div className="p-[1px] rounded-3xl bg-gradient-to-r from-brand-500/30 via-fuchsia-500/30 to-emerald-500/30"><div className="rounded-3xl bg-white/80 dark:bg-gray-900/60 backdrop-blur shadow-soft ring-1 ring-black/5 dark:ring-white/10"><div className="p-5 flex items-center justify-between"><div><div className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Education</div><div className="text-base font-semibold">Learn fast, act smarter</div></div><a href="#edu" className="text-sm text-brand-600 hover:underline">View guides →</a></div></div></div>
+              <div className="p-[1px] rounded-3xl bg-gradient-to-r from-brand-500/30 via-fuchsia-500/30 to-emerald-500/30"><div className="rounded-3xl bg-white/80 dark:bg-gray-900/60 backdrop-blur shadow-soft ring-1 ring-black/5 dark:ring-white/10"><div className="p-5 flex items-center justify-between"><div><div className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Scripts</div><div className="text-base font-semibold">ThinkScript downloads</div></div><a href="#downloads" className="text-sm text-brand-600 hover:underline">Browse →</a></div></div></div>
+            </div>
+          </div>
+
+          <main className="mx-auto max-w-7xl px-4 pb-10 grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 space-y-6" id="movers">
+              <Section title="Top Movers" right={<div className="flex gap-2"><Pill active={tab==='bull'} onClick={()=>setTab('bull')}>Bullish</Pill><Pill active={tab==='bear'} onClick={()=>setTab('bear')}>Bearish</Pill></div>}>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  {filtered.map(m=>(
+                    <div key={m.symbol} className="group rounded-2xl border border-black/5 dark:border-white/10 bg-white/70 dark:bg-white/5 hover:bg-white/90 dark:hover:bg-white/10 transition p-4">
+                      <div className="flex items-center justify-between">
+                        <div className="text-lg font-semibold tracking-tight">{m.symbol}</div>
+                        <span className={(m.changePct>=0?"bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200":"bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-200")+" text-sm px-2 py-0.5 rounded-full"}>
+                          {m.changePct>=0 ? "↑" : "↓"} {m.changePct.toFixed(2)}%
+                        </span>
+                      </div>
+                      <div className="mt-1 text-sm text-gray-600 dark:text-gray-300">$ {m.price.toFixed(2)} · Vol {m.volume?Intl.NumberFormat().format(m.volume):"—"}</div>
+                    </div>
+                  ))}
+                </div>
+              </Section>
+
+              <Section id="news" title="News & Insights">
+                <ul className="space-y-3">
+                  {NEWS.map((n,i)=>(
+                    <li key={i} className="rounded-xl border border-black/5 dark:border-white/10 bg-white/70 dark:bg-white/5 hover:bg-white/90 dark:hover:bg-white/10 transition p-3">
+                      <div className="flex items-start gap-3">
+                        <span className="inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium text-gray-700 dark:text-gray-200 border-black/10 dark:border-white/10">{n.source}</span>
+                        <div className="flex-1">
+                          <a href={n.url} className="font-medium hover:underline">{n.title}</a>
+                          <div className="text-xs text-gray-500 dark:text-gray-400">{new Date(n.publishedAt).toLocaleTimeString()} {n.isRumor && <em className="ml-1">(rumor)</em>}</div>
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            </div>
+
+            <div className="space-y-6">
+              <Section id="memes" title="Meme Watch — Top 5 (live)" right={<span className="text-xs text-gray-500 dark:text-gray-400">Requires vol ≥ 10-day avg</span>}>
+                <div id="memes-block"></div>
+              </Section>
+
+              <Section id="earnings" title="Earnings This Week">
+                <div id="earnings-block" className="text-sm text-gray-500 dark:text-gray-400">Loading…</div>
+              </Section>
+
+              <Section id="econ" title="Economic Calendar (This Week)">
+                <div id="econ-block" className="text-sm text-gray-500 dark:text-gray-400">Loading…</div>
+              </Section>
+
+              <Section id="edu" title="Education">
+                <div className="grid grid-cols-1 gap-3">
+                  {EDU.map((e,i)=>(
+                    <div key={i} className="rounded-2xl border border-black/5 dark:border-white/10 bg-white/70 dark:bg-white/5 hover:bg-white/90 dark:hover:bg-white/10 transition p-3">
+                      <div className="font-medium">{e.title}</div>
+                      <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">{e.blurb}</p>
+                    </div>
+                  ))}
+                </div>
+              </Section>
+
+              <Section id="downloads" title="Downloads (ThinkScript)">
+                <div className="grid grid-cols-1 gap-3">
+                  {DL.map(d=>(
+                    <div key={d.sku} className="rounded-2xl border border-black/5 dark:border-white/10 bg-white/70 dark:bg-white/5 hover:bg-white/90 dark:hover:bg-white/10 transition p-3 flex items-center justify-between">
+                      <div>
+                        <div className="font-medium">{d.name}</div>
+                        <div className="text-xs text-gray-500 dark:text-gray-400">SKU: {d.sku}</div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <div className="font-semibold">${d.priceUSD}</div>
+                        <button disabled className="px-3 py-1 rounded-lg bg-gradient-to-r from-gray-200 to-gray-100 dark:from-white/10 dark:to-white/5 text-gray-500 cursor-not-allowed ring-1 ring-black/10 dark:ring-white/10">Coming soon</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Section>
+            </div>
+          </main>
+
+          <footer className="mx-auto max-w-7xl px-4 pb-8">
+            <div className="text-xs text-gray-500 dark:text-gray-400">
+              Educational content only. Not financial advice. © <span id="yr"></span> StockStarter.
+            </div>
+          </footer>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+    document.getElementById("yr").textContent = new Date().getFullYear();
+
+    // mount async blocks after render
+    (async () => {
+      const m = await fetchJSON('/.netlify/functions/memes');
+      const mb = document.getElementById('memes-block');
+      if (!m || !m.items || !m.items.length) {
+        mb.innerHTML = `<div class="text-sm text-gray-500 dark:text-gray-400">${(m && m.note) || "No eligible tickers right now."}</div>`;
+      } else {
+        mb.innerHTML = `
+          <div class="grid grid-cols-1 gap-3">
+            ${m.items.map(x => `
+              <div class="rounded-2xl border border-black/5 dark:border-white/10 bg-white/70 dark:bg-white/5 p-4">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-3">
+                    <div class="text-lg font-semibold">${x.symbol}</div>
+                    <span class="text-xs text-gray-500 dark:text-gray-400">vol ${Number(x.volume).toLocaleString()} · avg10 ${Number(x.avg10).toLocaleString()} · ${x.volRatio.toFixed(2)}×</span>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <span class="${(x.changePct>=0?"bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200":"bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-200")} text-sm px-2 py-0.5 rounded-full">
+                      ${x.changePct>=0?"↑":"↓"} ${x.changePct.toFixed(2)}%
+                    </span>
+                    <div class="flex items-center gap-2">
+                      <div class="h-2 w-28 bg-gray-200/70 dark:bg-white/10 rounded overflow-hidden">
+                        <div class="h-2 rounded bg-gradient-to-r from-emerald-500 via-brand-500 to-fuchsia-500" style="width: ${Math.min(x.score,100)}%"></div>
+                      </div>
+                      <span class="tabular-nums text-sm font-medium">${x.score}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="mt-2 grid grid-cols-3 gap-2 text-xs">
+                  <div class="rounded-lg bg-black/5 dark:bg-white/10 p-2"><div class="text-gray-500 dark:text-gray-400">Interest</div><div class="font-semibold">${x.interest}</div></div>
+                  <div class="rounded-lg bg-black/5 dark:bg-white/10 p-2"><div class="text-gray-500 dark:text-gray-400">Price mom.</div><div class="font-semibold">${Math.round(100*x.priceMomentum)}</div></div>
+                  <div class="rounded-lg bg-black/5 dark:bg-white/10 p-2"><div class="text-gray-500 dark:text-gray-400">Volume mom.</div><div class="font-semibold">${Math.round(100*x.volumeMomentum)}</div></div>
+                </div>
+              </div>
+            `).join("")}
+          </div>`;
+      }
+
+      const e = await fetchJSON('/.netlify/functions/earnings');
+      const eb = document.getElementById('earnings-block');
+      if (!e || !e.items) eb.textContent = (e && e.note) || "No data.";
+      else eb.innerHTML = `
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="text-gray-500 dark:text-gray-400">
+              <tr><th class="py-2 w-16 text-left">Day</th><th class="text-left">Company</th><th class="text-left">Ticker</th><th class="w-36 text-left">Time</th></tr>
+            </thead>
+            <tbody>
+              ${e.items.map(row => `
+                <tr class="border-t border-black/5 dark:border-white/10">
+                  <td class="py-2">${row.day}</td>
+                  <td>${row.company}</td>
+                  <td class="font-medium">${row.symbol}</td>
+                  <td>${row.time}</td>
+                </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>`;
+
+      const ec = await fetchJSON('/.netlify/functions/econ');
+      const ecb = document.getElementById('econ-block');
+      if (!ec || !ec.items) ecb.textContent = (ec && ec.note) || "No data.";
+      else ecb.innerHTML = `
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="text-gray-500 dark:text-gray-400">
+              <tr><th class="py-2 w-16 text left">Day</th><th class="text-left">Time</th><th class="text-left">Event</th></tr>
+            </thead>
+            <tbody>
+              ${ec.items.map(row => `
+                <tr class="border-t border-black/5 dark:border-white/10">
+                  <td class="py-2">${row.day}</td>
+                  <td>${row.time}</td>
+                  <td>${row.event}</td>
+                </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>`;
+    })();
+  </script>
+</body>
+</html>
